@@ -19,3 +19,4 @@ repos:
     hooks:
       - id: mypy
         args: [--strict, --explicit-package-bases]
+        additional_dependencies: [pytest]
