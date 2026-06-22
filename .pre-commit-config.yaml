@@ -1,0 +1,21 @@
+# .pre-commit-config.yaml
+repos:
+  # 1. Code Formatter: Black
+  - repo: https://github.com/psf/black
+    rev: 23.7.0
+    hooks:
+      - id: black
+
+  # 2. Linter & Code Checker: Ruff
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.0.280
+    hooks:
+      - id: ruff
+        args: [ --fix ]
+
+  # 3. Static Type Checker: Mypy
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.10.1
+    hooks:
+      - id: mypy
+        args: [--strict, --explicit-package-bases]
