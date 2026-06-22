@@ -1,32 +1,45 @@
-from src.models import ForecastResponse
-from src.exceptions import InvalidAPIKeyError, CityNotFoundError
 import logging
+from src.exceptions import CityNotFoundError, InvalidAPIKeyError
+from src.models import ForecastResponse
+from src.providers import WeatherProvider
 
 logger = logging.getLogger("weather_service")
 
 
 class WeatherService:
-    def __init__(self, api_key: str = "VALID_SECRET") -> None:
+    """Service to handle weather forecast operations."""
+
+    def __init__(
+        self, api_key: str = "VALID_SECRET", provider: WeatherProvider | None = None
+    ) -> None:
+        """Initialize the service with an API key and a decoupled data provider."""
         self.api_key = api_key
-        self._mock_data = {
-            "istanbul": {"temperature": 22.5},
-            "london": {"temperature": 15.0},
-        }
+        # If no provider is given, default to None (or handle accordingly)
+        self.provider = provider
 
     def get_forecast(self, city: str) -> ForecastResponse:
-        logger.info(f"Fetching weather forecast for {city}")
+        """Retrieve the forecast for a given city."""
+        logger.info("Processing forecast request for city: %s", city)
+
+        # 1. Validate API Key
         if self.api_key != "VALID_SECRET":
-            logger.error("Access denied: Invalid API Key")
+            logger.error("Access denied: Invalid API key validation failure.")
             raise InvalidAPIKeyError("The provided API key is invalid.")
 
-        city_lower = city.lower()
+        # Safety check: Ensure a provider was actually injected
+        if not self.provider:
+            raise RuntimeError("No WeatherProvider has been configured.")
 
-        if city_lower not in self._mock_data:
-            logger.warning(f"Forecast Failed: City {city} not found in database")
-            raise CityNotFoundError("City not found in database")
+        # 2. Fetch data from our injected abstract contract
+        data = self.provider.fetch_weather_data(city)
+        if not data:
+            logger.warning("Forecast failed: City '%s' not found in database.", city)
+            raise CityNotFoundError(f"City '{city}' is not supported.")
 
-        self._mock_data[city_lower]
+        # 3. Form and return matching data package
+        response = ForecastResponse(
+            city=city, country="UK", temperature=data["temperature"]
+        )
 
-        result = ForecastResponse(city=city, country="UK", temperature=22.5)
-        logger.info(f"Returning weather forecast for {city}")
-        return result
+        logger.info("Successfully retrieved forecast for %s", city)
+        return response
